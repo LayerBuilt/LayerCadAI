@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uymIkMLul+ljIU6Kwuy4hIvuJpWjwWCwVAXwwAuQZIc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://openrouter.ai; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LayerBuilt CAD</title>
+<meta name="description" content="Turn a photo into an editable, printable part.">
+<meta name="theme-color" content="#17191c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LayerBuilt CAD">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4e6e8,#121416);--card:light-dark(#fff,#1d2023);--ink:light-dark(#17191c,#f1f2f3);--sub:light-dark(#565d65,#a5adb5);--line:light-dark(#ccd1d5,#34393e);--hot:#ff5f1f;--bad:light-dark(#b3182b,#ff8088);--link:light-dark(#b83a05,#ff8a5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2;font-weight:700}
+.sub{color:var(--sub);font-size:15px}.bad{color:var(--bad)}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+/* the top is one dark block, with the photo button as the only orange thing on the page */
+.top{background:#17191c;color:#f1f2f3;padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:60px}
+.name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.name svg{width:27px;height:29px}
+.gear{height:44px;padding:0 14px;border-radius:10px;border:1px solid #454b51;background:none;color:#f1f2f3}
+.hero{padding-block:26px 30px;display:grid;gap:22px}
+.hero h1{font-size:clamp(40px,11vw,76px);line-height:.98;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
+.go{display:grid;gap:12px;max-width:440px}
+.shoot{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;border:0;border-radius:16px;background:var(--hot);color:#1b0d05;font-size:20px;font-weight:700}
+.shoot svg{width:28px;height:28px}
+.hero .sub{color:#b4bbc2}.link{background:none;border:0;padding:6px 0;color:#ff8a5a;text-decoration:underline;text-underline-offset:3px}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:18px 30px}
+.ways button{text-align:left;min-height:84px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);display:grid;align-content:center;gap:2px}
+.ways b{font-size:18px;font-weight:700}.ways small{color:var(--sub);font-size:15px;line-height:1.3}
+.hd{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}.hd span{color:var(--sub)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.card{padding:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;text-align:left;display:grid;align-content:start}
+.card img,.noimg{width:100%;aspect-ratio:4/3;object-fit:cover;background:#46505a;display:block}.noimg{display:grid;place-items:center;text-align:center;color:#fff;font-size:14px;padding:12px}
+.card b{padding:10px 12px 0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.card small{padding:2px 12px 0;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{grid-column:1/-1;padding:22px 16px;border:1px dashed var(--line);border-radius:14px}
+input,select{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:17px}
+#findw{margin-bottom:12px}.foot{padding-block:22px calc(34px + env(safe-area-inset-bottom))}
+#cad,#set{position:fixed;inset:0;z-index:5}#cad{background:#17191c}#cadin{position:absolute;inset:0}
+#cadsay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#f1f2f3;z-index:1}#cadsay p{margin-bottom:12px}
+#set{background:var(--bg);overflow:auto;overscroll-behavior:contain}#set .bar{position:sticky;top:0;background:var(--bg);height:calc(60px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);z-index:1}
+#setb{display:grid;gap:12px;padding-bottom:calc(34px + env(safe-area-inset-bottom));max-width:640px}#setb section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}#setb a{color:var(--link)}
+.btn{min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}.btn.hot{background:var(--hot);border-color:var(--hot);color:#1b0d05;font-weight:700}.row{display:flex;flex-wrap:wrap;gap:10px}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;background:#17191c;color:#fff;border:1px solid #454b51;border-radius:12px;padding:12px 18px;max-width:calc(100vw - 32px);width:max-content}
+@media(min-width:760px){.ways{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{padding-block:44px 48px}.list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+@media(hover:hover){.ways button:hover,.card:hover{border-color:var(--sub)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div class="bar"><div class="name"><svg viewBox="75 60 362 390" aria-hidden="true"><path fill="#e4e6e8" d="M215 60h130v66H215z"/><path fill="#c98d3a" d="M228 126h104l-34 69h-36z"/><path fill="#ff5f1f" d="M267 193h26v34h-26z"/><rect x="75" y="215" width="206" height="55" rx="18" fill="#ff5f1f"/><rect x="75" y="275" width="362" height="55" rx="18" fill="#ff5f1f"/><rect x="75" y="335" width="362" height="55" rx="18" fill="#8f99a3"/><rect x="75" y="395" width="362" height="55" rx="18" fill="#e4e6e8"/></svg>LayerBuilt CAD</div><button class="gear" data-a="set">Settings</button></div>
+<div class="hero"><h1>Photo in. CAD out.</h1>
+<div class="go"><button class="shoot" data-a="photo"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h5l2.2-3.5h7.6L20 9h5v14H3z"/><circle cx="14" cy="15.5" r="4.3"/></svg>Start from a photo</button><p class="sub" id="aisay" role="status"></p></div></div>
+</div></header>
+<main class="wrap">
+<div class="ways"><button data-a="describe"><b>Describe it</b><small>Say what it’s for</small></button><button data-a="blank"><b>Free build</b><small>Drag shapes yourself</small></button><button data-a="starters"><b>Starters</b><small>Ready parts to resize</small></button><button data-a="file"><b>Open a file</b><small>STL, STEP, SVG, DXF</small></button></div>
+<div class="hd"><h2>Your designs</h2><span id="count"></span></div>
+<div id="findw" hidden><input id="find" type="search" placeholder="Find a design" aria-label="Find a design" autocomplete="off"></div>
+<div class="list" id="mine"></div>
+<p class="sub foot" id="saved"></p>
+</main>
+<input type="file" id="fphoto" accept="image/*" multiple hidden><input type="file" id="ffile" accept=".stl,.step,.stp,.svg,.dxf" hidden>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="seth" hidden><div class="wrap"><div class="bar"><h2 id="seth">Settings</h2><button class="btn" id="setx" data-a="unset">Done</button></div><div id="setb"></div></div></div>
+<div id="cad" hidden><div id="cadsay" hidden></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+/* LayerBuilt CAD, the app around the CAD engine: home screen, saving, Claude, files.
+   The engine is cad.js, the same one LayerBuilt Shop uses. Everything here talks to it through one object, host(). */
+const VER = '1.0', $ = s => document.querySelector(s), num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, usd = n => '$' + num(n).toFixed(2);
+const inClaude = !!(window.claude && window.claude.use);
+let sample = null, saver = null, cloud = null, toastT;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 3500); }
+
+/* ---------- saving: this device first, then your other devices when it runs inside Claude ---------- */
+const R = new Map(); let idbase = null, meta = { id: 'meta', kind: 'meta' };
+const openDb = () => new Promise((ok, no) => { const q = indexedDB.open('layerbuilt-cad-app', 1); q.onupgradeneeded = () => q.result.createObjectStore('rec', { keyPath: 'id' }); q.onsuccess = () => { q.result.onclose = () => { if (idbase === q.result) idbase = null; }; ok(q.result); }; q.onerror = () => no(q.error); });
+async function disk(f, again) { try { idbase = idbase || await openDb(); await new Promise((ok, no) => { const t = idbase.transaction('rec', 'readwrite'); f(t.objectStore('rec')); t.oncomplete = ok; t.onabort = t.onerror = () => no(t.error); }); return true; } catch (e) { idbase = null; if (!again) return disk(f, true); console.warn('Not saved', e); toast('This device couldn’t save that. Free up some space, or back up now.'); return false; } }
+const setMeta = o => { meta = { ...meta, ...o }; return disk(s => s.put(meta)); };
+const all = k => [...R.values()].filter(x => x.kind === k), get = id => R.get(id);
+function put(x, quiet) { x = { ...x, updated: Math.max(Date.now(), num(x.updated)) }; if (!quiet) x.unsent = 1; R.set(x.id, x); disk(s => s.put(x)); if (!quiet) sendSoon(); return x; }
+function drop(id) { const x = R.get(id); if (!x) return; R.delete(id); disk(s => s.delete(id)); if (x.kind === 'cad') { setMeta({ gone: [...(meta.gone || []).filter(g => g !== id), id].slice(-500) }); sendSoon(); tidy(); } }
+const tidy = () => { const t = JSON.stringify(all('cad').map(d => [d.feats, d.revs])); for (const m of all('cadmesh')) if (!t.includes(m.id.slice(5))) drop(m.id); };
+
+/* designs also go to this app's own private store, one document each, so the phone and iPad show the same list */
+let sendT, sending = false; const sendSoon = () => { if (cloud) { clearTimeout(sendT); sendT = setTimeout(send, 1200); } };
+const wire = x => { const { kind, unsent, sent, ...d } = x; return { name: String(d.name || 'Design'), updated: d.updated, body: JSON.stringify(d) }; };
+async function send() {
+  if (!cloud || sending) return; sending = true; let bad = 0;
+  for (const id of [...(meta.gone || [])]) try { await cloud.doc('designs/' + id).delete(); await setMeta({ gone: (meta.gone || []).filter(g => g !== id) }); } catch (e) { bad++; }
+  for (const x of all('cad')) if (x.unsent) { const at = x.updated, w = wire(x); try { await cloud.doc('designs/' + x.id).set(w); const n = get(x.id); if (n && n.updated === at) { const { unsent, ...y } = n; y.sent = 1; R.set(y.id, y); disk(s => s.put(y)); } } catch (e) { bad++; console.warn('Not synced', x.name, e); } }
+  for (const m of all('cadmesh')) if (m.unsent) try { const z = 180000, id = m.id.slice(5), n = Math.ceil(m.mesh.length / z); for (let i = 0; i < n; i++) await cloud.doc(`meshes/${id}-${i}`).set({ n, d: m.mesh.slice(i * z, (i + 1) * z) }); const { unsent, ...y } = m; if (get(m.id)) { R.set(y.id, y); disk(s => s.put(y)); } } catch (e) { bad++; }
+  sending = false; if (bad) { clearTimeout(sendT); sendT = setTimeout(send, 20000); } say();
+}
+async function fetchMesh(id) { const a = []; let n = 1; for (let i = 0; i < n; i++) { const s = await cloud.doc(`meshes/${id}-${i}`).get(); if (!s.exists) return; n = Math.min(400, num(s.data().n)); a.push(s.data().d); } put({ id: 'mesh-' + id, kind: 'cadmesh', mesh: a.join('') }, true); }
+function took(b, id) { if (!b || typeof b !== 'object' || Array.isArray(b) || !Array.isArray(b.feats) || (b.id = id, !/^[\w-]{1,40}$/.test(id))) return false; const m = get(id); if (m && num(m.updated) >= num(b.updated)) return false; const x = { ...b, kind: 'cad', sent: 1 }; delete x.dirty; R.set(id, x); disk(s => s.put(x)); for (const f of [b.feats, ...(b.revs || []).map(r => r && r.feats || [])].flat()) for (const k of [f && f.mesh, f && f.brep]) if (k && typeof k === 'string' && !get('mesh-' + k)) fetchMesh(k).catch(() => {}); return true; }
+async function cloudOn() {
+  try { cloud = await claude.use('db'); } catch (e) {} if (!cloud) return say();
+  cloud.collection('designs').onSnapshot(s => {
+    const seen = new Set(); let ch = false; for (const d of s.docs) { seen.add(d.id); if ((meta.gone || []).includes(d.id)) continue; let b; try { b = JSON.parse(d.data().body); } catch (e) { continue; } if (took(b, d.id)) ch = true; }
+    if (!s.metadata || !s.metadata.fromCache) for (const x of all('cad')) if (x.sent && !x.unsent && !seen.has(x.id) && !(CF.open && CF.on === x.id)) { R.delete(x.id); disk(t => t.delete(x.id)); ch = true; }
+    if (ch && !CF.open) home();
+  }, e => console.warn('Sync read failed', e)); send();
+}
+/* designs from the first LayerBuilt Design, saved in this browser before the app had a home screen */
+function oldLib() { if (meta.old) return; try { const o = JSON.parse(localStorage.getItem('print-bench-v1') || 'null'); for (const d of Object.values(o && o.lib || {})) if (d && d.id && Array.isArray(d.feats) && d.feats.length && !get(d.id)) { const { dirty, ...x } = d; put({ ...x, kind: 'cad' }); } } catch (e) {} setMeta({ old: 1 }); }
+
+/* ---------- files in and out ---------- */
+async function saveFile(name, data, type) {
+  const f = new File([data], name, { type });
+  if (saver) { try { await saver.save({ filename: name, data: new Blob([data], { type }) }); return true; } catch (e) { return false; } }
+  if (inClaude) { toast('Saving files isn’t available in this preview.'); return false; }
+  let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) {} if (can) try { await navigator.share({ files: [f], title: name }); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
+}
+const plain = x => { const { kind, unsent, sent, ...d } = x; return structuredClone(d); };
+async function backup() { const D = all('cad').map(plain); if (!D.length) return toast('No designs to back up yet'); const meshes = Object.fromEntries(all('cadmesh').map(m => [m.id.slice(5), m.mesh])); if (await saveFile(`LayerBuilt CAD backup ${iso()}.json`, JSON.stringify({ app: 'LayerBuilt Design', version: 1, made: Date.now(), designs: D, meshes, lessons: all('lesson') }), 'application/json')) { setMeta({ backup: Date.now() }); toast('Backup saved'); } }
+/* a Shop backup holds designs too. Take those and what the Shop learned, and nothing else */
+function fromShop(b) {
+  if (!b || typeof b !== 'object') return b; let L = b.lessons;
+  if (b.app === 'layerbuilt-shop' && Array.isArray(b.recs)) { const r = b.recs.filter(x => x && typeof x === 'object' && !x.deleted); L = r.filter(x => x.kind === 'lesson'); b = { app: 'LayerBuilt Design', made: Date.parse(b.saved) || 0, designs: r.filter(x => x.kind === 'cad').map(({ kind, title, ...d }) => ({ ...d, name: d.name || title || 'Design' })), meshes: Object.fromEntries(r.filter(x => x.kind === 'cadmesh').map(x => [String(x.id).slice(5), x.mesh])) }; }
+  if (Array.isArray(L)) for (const x of L.slice(0, 1500)) if (x && typeof x === 'object' && /^[\w-]{1,40}$/.test(x.id) && !get(x.id)) put({ ...x, kind: 'lesson' }, true); return b;
+}
+const shrink = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { const k = Math.min(1, 1400 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, i.naturalWidth * k); c.height = Math.max(1, i.naturalHeight * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(Error('photo')), 'image/jpeg', .88); }; i.onerror = () => { URL.revokeObjectURL(u); no(Error('photo')); }; i.src = u; });
+
+/* ---------- the mark on drawings ---------- */
+function mark(x, l, t, h) { const k = h / 390, X = v => l + (v - 75) * k, Y = v => t + (v - 60) * k, b = (c, a, y, w, q, r = 0) => { x.fillStyle = c; x.beginPath(); if (r && x.roundRect) x.roundRect(X(a), Y(y), w * k, q * k, r * k); else x.rect(X(a), Y(y), w * k, q * k); x.fill(); }; x.save(); b('#2a2e33', 215, 60, 130, 65); x.fillStyle = '#c98a3a'; x.beginPath(); x.moveTo(X(228), Y(125)); x.lineTo(X(332), Y(125)); x.lineTo(X(298), Y(195)); x.lineTo(X(263), Y(195)); x.fill(); b('#ff5f1f', 268, 190, 25, 35); b('#ff5f1f', 75, 215, 205, 55, 17); b('#ff5f1f', 75, 275, 362, 55, 17); b('#8d98a3', 75, 335, 362, 55, 17); b('#2a2e33', 75, 395, 362, 55, 17); x.restore(); return 362 * k; }
+
+/* ---------- Claude, straight from this page ----------
+   For the copy you host yourself. Your own Anthropic key, typed in on this device. It goes only to api.anthropic.com, in a header, and never into backups or sync */
+const CLAUDE='https://api.anthropic.com/v1/',CMODEL={'claude-opus-5-6':['Claude Opus 5.6, best for CAD',4,20],'claude-sonnet-5-6':['Claude Sonnet 5.6, half the price',2,10],'claude-fable-5-2':['Claude Fable 5.2, strongest and priciest',8,40]},CSMALL='claude-sonnet-5-6';
+const clOn=()=>!window.claude?.use&&typeof meta.ai?.cl?.key=='string'&&!!meta.ai.cl.key,clSpent=()=>meta.aiUse?.m==iso().slice(0,7)?num(meta.aiUse.usd):0,clCap=()=>Math.max(1,num(meta.ai?.cl?.cap)||10),clHead=k=>({'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+const CLSAY={key:'Anthropic turned that key down. Check it, or make a new one.',credit:'Your Anthropic account is out of credit. Add some at platform.claude.com, then try again.',rate_limited:'Claude is busy or you hit a limit. Give it a minute.',cap:'You reached the monthly limit you set for this device. Raise it in Settings, Claude and AI.',gone:'That Claude model isn\u2019t available on your key. Pick another in Settings, Claude and AI.',big:'That was too much to send at once.',refused:'Claude declined that one. Try describing it differently.',long:'The answer ran too long and was cut off. Ask for something simpler.',net:'The connection dropped. Keep the app open while Claude works, and try again.',slow:'Claude went quiet, so it was stopped. Try again.',bad:'Claude\u2019s answer couldn\u2019t be read. Try again.',down:'Claude is having trouble right now. Try again soon.',cancelled:'Stopped.'},clErr=(c,own)=>Object.assign(Error(own||CLSAY[c]||c),{code:c});
+const clWhy=(s,j)=>{const t=String(j?.error?.message||'').toLowerCase();return/credit balance|billing/.test(t)?'credit':s==401||s==403?'key':s==404?'gone':s==413||/too long|too large/.test(t)?'big':s==429||s==529||j?.error?.type=='overloaded_error'||j?.error?.type=='rate_limit_error'?'rate_limited':'down'};
+const clAdd=usd=>setMeta({aiUse:{m:iso().slice(0,7),usd:Math.round((clSpent()+usd)*1e5)/1e5}});
+const clRead=t=>{const a=t.search(/[{[]/),z=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a<0||z<a)throw clErr('bad');const s=t.slice(a,z+1);for(const f of[x=>x,x=>x.replace(/[\u201c\u201d]/g,'"'),x=>x.replace(/,\s*([}\]])/g,'$1')])try{return JSON.parse(f(s))}catch(e){}throw clErr('bad')};
+const clB64=b=>new Promise((ok,no)=>{const r=new FileReader;r.onerror=no;r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(b)});
+/* one question, one JSON answer. It streams, so a long design doesn't time out, and it stops if nothing arrives for 90 seconds */
+async function clAsk(text,o={}){const c=meta.ai?.cl;if(!c?.key)throw clErr('key');if(clSpent()>=clCap())throw clErr('cap');const model=o.modelTier=='complex'?CMODEL[c.model]?c.model:'claude-opus-5-6':CSMALL,[,pin,pout]=CMODEL[model],content=[];for(const b of o.images||[])content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await clB64(b)}});content.push({type:'text',text:text+'\n\nReply with the JSON only.'});
+ const ctl=new AbortController(),stop=()=>ctl.abort();let quiet=0,tm;const alive=()=>{clearTimeout(tm);tm=setTimeout(()=>{quiet=1;ctl.abort()},9e4)};if(o.signal){if(o.signal.aborted)throw clErr('cancelled');o.signal.addEventListener('abort',stop)}let tin=0,tout=0,out='',why='',seen=0,done=0;alive();
+ try{const r=await fetch(CLAUDE+'messages',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal,headers:{'content-type':'application/json',...clHead(c.key)},body:JSON.stringify({model,max_tokens:32000,stream:true,messages:[{role:'user',content}]})});
+  if(!r.ok){let j=null;try{j=await r.json()}catch(e){}throw clErr(clWhy(r.status,j))}
+  const rd=r.body.getReader(),td=new TextDecoder;let buf='';for(;;){const{done:end,value}=await rd.read();if(end)break;alive();buf+=td.decode(value,{stream:true});let i;while((i=buf.search(/\r?\n\r?\n/))>=0){const ev=buf.slice(0,i);buf=buf.slice(i).replace(/^\r?\n\r?\n/,'');const d=ev.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5)).join('\n');if(!d.trim())continue;let j;try{j=JSON.parse(d)}catch(e){continue}
+   if(j.type=='message_start'){const u=j.message?.usage||{};tin=num(u.input_tokens)+num(u.cache_creation_input_tokens)+num(u.cache_read_input_tokens);tout=num(u.output_tokens)}else if(j.type=='content_block_delta'){const t=j.delta?.text||'';seen+=t.length+String(j.delta?.thinking||'').length;if(j.delta?.type=='text_delta')out+=t}else if(j.type=='message_delta'){tout=num(j.usage?.output_tokens)||tout;why=j.delta?.stop_reason||why}else if(j.type=='message_stop')done=1;else if(j.type=='error')throw clErr(clWhy(0,j))}}
+  if(why=='refusal')throw clErr('refused');if(why=='max_tokens')throw clErr('long');if(!done)throw clErr('net');return clRead(out)}
+ catch(e){if(e?.code&&CLSAY[e.code])throw e;throw clErr(quiet?'slow':e?.name=='AbortError'?'cancelled':'net')}
+ finally{clearTimeout(tm);o.signal?.removeEventListener('abort',stop);if(tin||tout)clAdd((tin*pin+Math.max(tout,done?0:seen/3)*pout)/1e6)}}
+const clSample={json:clAsk,limits:async()=>({images:true}),own:true};
+const clWire=()=>{if(window.claude?.use)return;sample=clOn()?clSample:null;CF.images=true};
+async function clJoin(key){key=String(key).trim();if(!/^sk-ant-[\x21-\x7e]{10,300}$/.test(key))throw clErr('key','That isn\u2019t a Claude key. It starts with sk-ant-');let r;try{r=await fetch(CLAUDE+'models?limit=100',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',headers:clHead(key)})}catch(e){throw clErr('net','Couldn\u2019t reach Anthropic. Check your connection.')}let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw clErr(clWhy(r.status,j));const have=(j?.data||[]).map(m=>m.id),old=meta.ai?.cl||{},model=[old.model,...Object.keys(CMODEL)].find(m=>CMODEL[m]&&(!have.length||have.includes(m)))||'claude-opus-5-6';await setMeta({ai:{...(meta.ai||{}),cl:{key,model,cap:old.cap||10}}});clWire()}
+const clOff=async()=>{const a={...(meta.ai||{})};delete a.cl;await setMeta({ai:a});clWire()};
+const clHost={on:clOn,join:clJoin,off:clOff,spent:clSpent,cap:clCap,say:CLSAY,model:()=>CMODEL[meta.ai?.cl?.model]?.[0].split(',')[0]||'Claude'};
+
+
+/* ---------- the engine ---------- */
+const CF = { api: null, loading: null, open: false, images: false, on: '' };
+const savedSay = () => cloud ? 'Saved on this device and in your Claude account, so your other devices see the same list.' : 'Saved on this device only. Back up now and then.';
+const host = el => ({
+  solo: true, el, business: () => meta.biz || 'LayerBuilt Labs', mark, markW: h => 362 * h / 390, visible: () => CF.open, savedSay, fromShop,
+  list: () => all('cad').map(plain), save(d) { CF.on = d.id; const { dirty, ...x } = d; const was = get(d.id) || {}; return put({ ...x, kind: 'cad', sent: was.sent }).updated; }, del: drop, script: addScript,
+  mesh: id => { const m = get('mesh-' + id); return m ? m.mesh : null; }, putMesh(id, s) { if (!get('mesh-' + id)) put({ id: 'mesh-' + id, kind: 'cadmesh', mesh: s }); },
+  get ask() { return sample; }, get askImages() { return CF.images !== false; }, learn: () => ({ g: 1, t: 1 }),
+  brain: { list: () => all('lesson'), put(x) { put({ ...x, kind: 'lesson' }, true); }, del(id) { const x = get(id); if (x && x.kind === 'lesson') drop(id); } },
+  rolls: () => [], money: () => null, file: (name, blob) => saveFile(name, blob, blob.type || (/\.3mf$/i.test(name) ? 'model/3mf' : /\.stl$/i.test(name) ? 'model/stl' : 'application/octet-stream')),
+  ...(inClaude ? {} : { own: clHost, aiKeys: () => meta.ai || {}, async aiSave(k, v) { const a = { ...(meta.ai || {}) }; if (v) a[k] = v; else delete a[k]; await setMeta({ ai: a }); } }),
+  async toClaude(t, photos) { const fs = photos.map((b, i) => new File([b], `photo-${i + 1}.jpg`, { type: b.type || 'image/jpeg' })); if (!inClaude && navigator.share) { let ok = false; try { ok = fs.length && navigator.canShare({ files: fs }); } catch (e) {} if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); try { await navigator.share(ok ? { files: fs, text: t } : { text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } } await navigator.clipboard.writeText(t); },
+  drafted() {}, exit() { hide(); }, quote() {}, catalog() {}
+});
+function addScript(f) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); no(Error(f + ' didn’t load. Check your connection, and that it’s uploaded next to index.html.')); }; document.head.append(s); }); }
+const engine = () => CF.api ? Promise.resolve(CF.api) : CF.loading = CF.loading || (async () => { try { if (!window.LCAD) await addScript('cad.js'); if (LCAD.v !== VER) throw Error(`This page is ${VER} but cad.js is ${LCAD.v}. Upload both, then close and reopen the app.`); if (!window.V) await addScript('cad-engine.js'); await aiReady; const el = document.createElement('div'); el.id = 'cadin'; $('#cad').append(el); try { return CF.api = await LCAD.start(host(el)); } catch (e) { el.remove(); throw e; } } finally { CF.loading = null; } })();
+function hide() { CF.open = false; CF.on = ''; $('#cad').hidden = true; document.body.style.overflow = ''; home(); if (CF.y) scrollTo(0, CF.y); }
+async function cad(f) {
+  CF.y = scrollY; CF.open = true; const n = $('#cadsay'); $('#cad').hidden = false; document.body.style.overflow = 'hidden'; if (document.activeElement) document.activeElement.blur(); if (!CF.api) { n.hidden = false; n.innerHTML = '<p role="status">Opening CAD…</p>'; }
+  try { const a = await engine(); if (!CF.open) return; n.hidden = true; await f(a); } catch (e) { console.error(e); if (!CF.open) return; n.hidden = false; n.innerHTML = `<div><p><b>CAD didn’t open.</b></p><p>${esc(e.message || 'Try again.')}</p><button class="btn hot" data-a="shut">Back</button></div>`; }
+}
+
+/* ---------- home ---------- */
+let find = '';
+const card = d => `<button class="card" data-a="open" data-id="${esc(d.id)}">${/^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(d.thumb || '') ? `<img alt="" src="${d.thumb}">` : '<span class="noimg">Open it to make a picture</span>'}<b>${esc(d.name || 'Untitled')}</b><small>${d.est && Array.isArray(d.est.size) ? d.est.size.map(v => Math.round(num(v))).join(' × ') + ' mm' : d.updated ? new Date(num(d.updated)).toLocaleDateString() : ''}</small></button>`;
+function home() {
+  const D = all('cad').filter(d => !d.tpl && Array.isArray(d.feats) && d.feats.length).sort((a, b) => num(b.updated) - num(a.updated)), q = find.trim().toLowerCase(), L = q ? D.filter(d => String(d.name).toLowerCase().includes(q)) : D;
+  $('#mine').innerHTML = D.length ? L.length ? L.map(card).join('') : '<p class="sub">No design by that name.</p>' : '<p class="sub empty">Your designs show up here. Start with a photo, or pick a starter.</p>'; $('#findw').hidden = D.length < 7; $('#count').textContent = D.length ? String(D.length) : ''; say();
+}
+function say() { const e = $('#aisay'), on = !!sample || Object.keys(meta.ai || {}).some(k => k !== 'cl'); e.innerHTML = inClaude ? sample ? 'Claude is ready. It uses your Claude plan.' : 'Claude isn’t connected here. Open this from the Claude app to design from photos.' : on ? 'AI is connected on this device.' : 'Photos need an AI. <button class="link" data-a="set">Connect one</button>'; $('#saved').textContent = savedSay(); }
+function sheet(on) { $('#set').hidden = !on; if (!on) return; const n = all('cad').filter(d => d.unsent).length; $('#setb').innerHTML = `
+  <section><h2>Claude and AI</h2>${inClaude ? `<p>${sample ? 'You opened this inside Claude, so it uses your Claude plan. Nothing to set up.' : 'Claude isn’t available in this view. Close it and open it again from the Claude app.'}</p>` : clOn() ? `<p><b>Claude is connected on this device.</b> About ${usd(clSpent())} used this month, by the app’s own count.</p><label for="cl-model">Model</label><select id="cl-model">${Object.entries(CMODEL).map(([k, v]) => `<option value="${k}" ${k === meta.ai.cl.model ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><label for="cl-cap">Stop at this much a month, $</label><input id="cl-cap" inputmode="decimal" value="${clCap()}"><div class="row"><button class="btn hot" data-a="clsave">Save</button><button class="btn" data-a="cloff">Disconnect</button></div>` : `<p>Best results. It needs an Anthropic key with prepaid credit, which is separate from a Claude plan.</p><p><a target="_blank" rel="noopener noreferrer" href="https://platform.claude.com/settings/keys">Get a key</a></p><label for="cl-key">Your key. It starts with sk-ant-</label><input id="cl-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320"><p id="cl-say" role="status"></p><div class="row"><button class="btn hot" data-a="cljoin">Connect Claude</button><button class="btn" data-a="free">Use a free AI instead</button></div><p class="sub">The key stays on this device. It’s never in a backup. Set a spending limit on Anthropic’s site too.</p>`}</section>
+  <section><h2>Your designs</h2><p>${esc(savedSay())}${cloud && n ? ` ${n} still to send.` : ''} ${meta.backup ? 'Last backup from this device: ' + new Date(meta.backup).toLocaleDateString() + '.' : 'No backup from this device yet.'}</p><div class="row"><button class="btn" data-a="backup">Back up</button><button class="btn" data-a="restore">Restore</button></div><p class="sub">Restore also takes a LayerBuilt Shop backup, and brings over only its CAD designs. The Shop can open a backup made here.</p></section>
+  <section><h2>Layer AI memory</h2><p>What your prints have taught it about fits and thickness.</p><div class="row"><button class="btn" data-a="brain">Open it</button></div></section>
+  <section><h2>Name on drawings</h2><label for="biz">Business name</label><input id="biz" maxlength="60" autocomplete="organization" value="${esc(meta.biz || 'LayerBuilt Labs')}"></section><p class="sub">LayerBuilt CAD ${VER}</p>`; $('#setx').focus(); }
+const A = {
+  photo: () => $('#fphoto').click(), file: () => $('#ffile').click(), describe: () => cad(a => a.ask({})), blank: () => cad(a => a.fresh()), starters: () => cad(a => a.starters()), open: (b) => cad(a => { CF.on = b.dataset.id; a.open(b.dataset.id); }),
+  shut: hide, set: () => sheet(true), unset: () => sheet(false), backup, restore: () => { sheet(false); cad(a => a.bring()); }, brain: () => { sheet(false); cad(a => a.brain()); }, free: () => { sheet(false); cad(a => a.connect()); },
+  async cljoin() { const i = $('#cl-key'), s = $('#cl-say'); if (!i.value.trim()) return i.focus(); s.className = ''; s.textContent = 'Checking the key'; try { await clJoin(i.value); sheet(true); say(); toast('Claude is connected'); } catch (e) { if (s.isConnected) { s.className = 'bad'; s.textContent = e.message; } } },
+  async clsave() { const m = $('#cl-model').value, c = Math.min(1000, Math.max(1, num($('#cl-cap').value) || 10)); await setMeta({ ai: { ...meta.ai, cl: { ...meta.ai.cl, model: CMODEL[m] ? m : meta.ai.cl.model, cap: c } } }); sheet(true); toast('Saved'); },
+  async cloff(b) { if (b.dataset.sure) { await clOff(); sheet(true); say(); return; } b.dataset.sure = 1; b.textContent = 'Tap again to disconnect'; }
+};
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#set').hidden) sheet(false); });
+$('#find').oninput = e => { find = e.target.value; home(); };
+addEventListener('change', e => { if (e.target.id === 'biz') setMeta({ biz: e.target.value.trim().slice(0, 60) || 'LayerBuilt Labs' }); });
+$('#fphoto').onchange = async e => { const F = [...e.target.files].slice(0, 4), more = e.target.files.length > 4; e.target.value = ''; if (!F.length) return; const P = []; for (const f of F) try { P.push(await shrink(f)); } catch (x) {} if (!P.length) return toast('That picture couldn’t be opened. Try a JPEG or PNG.'); if (more) toast('It uses up to four photos. The first four are in.'); cad(a => a.ask({ photos: P, mine: true })); };
+$('#ffile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) cad(a => a.stl(f, f.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'Imported part')); };
+
+/* ---------- start ---------- */
+let aiGo; const aiReady = new Promise(r => aiGo = r);
+(async () => {
+  try { idbase = await openDb(); await new Promise((ok, no) => { const q = idbase.transaction('rec').objectStore('rec').getAll(); q.onsuccess = () => { for (const x of q.result) x.kind === 'meta' ? meta = x : R.set(x.id, x); ok(); }; q.onerror = () => no(q.error); }); } catch (e) { console.warn(e); toast('This browser won’t save designs. Back up before you close it.'); }
+  oldLib(); home(); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  if (inClaude) { cloudOn(); claude.use('downloads').then(s => saver = s).catch(() => {}); const late = setTimeout(aiGo, 6000); try { sample = await claude.use('sample'); if (sample) CF.images = !!(await sample.limits()).images; } catch (e) {} clearTimeout(late); aiGo(); say(); }
+  else { clWire(); aiGo(); say(); if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+})();
+addEventListener('pagehide', () => { if (CF.open && CF.api) try { CF.api.leave(); } catch (e) {} });
+
+</script>
+</body>
+</html>
